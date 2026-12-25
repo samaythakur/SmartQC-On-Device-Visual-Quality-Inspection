@@ -3,7 +3,7 @@
 
 SmartQC is a Windows desktop application that inspects product quality from a webcam feed or uploaded image, entirely on-device — no cloud calls, no internet dependency at inference time. The model was trained, evaluated, and compiled/optimized for the **Snapdragon X Elite** using **Qualcomm AI Hub**.
 
-📄 [Project Report](./SmartQC_Project_Report.pdf) · 🎞️ [Pitch Deck (PDF)](./SmartQC_Pitch_Deck.pdf) · 📊 [Pitch Deck (PPTX)](./SmartQC_Pitch_Deck.pptx) · 🎥 [Demo Video](./SmartQC_Demo.mp4) · 🌐 [Live Web Demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/)
+📄 [Project Report](./SmartQC_Project_Report.pdf) · 🎞️ [Pitch Deck (PDF)](./SmartQC_Pitch.pdf) · 📊 [Pitch Deck (PPTX)](./SmartQC_Pitch.pptx) · 🎥 [Demo Video](./SmartQC_Demo.mp4) · 🌐 [Live Web Demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/)
 
 
 ---
@@ -15,7 +15,8 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 | Validation accuracy | **99.2%** |
 | ROC-AUC | **0.9997** |
 | Validation set | 129 images (1 misclassification) |
-| Real-world batch test | 352 uncurated images, **97.4%** correct |
+| Validation without repeated photos | 98 images, **97 correct** (31 validation photos had a copy or near copy in the training set) |
+| Batch run | 343 of 352 moldy photos marked defective. These are from the same dataset and most were used in training, so this is not an independent test |
 | Qualcomm AI Hub compile job | `jpe782z15` → **Results Ready** on Snapdragon X Elite CRD |
 
 ## Features
@@ -33,8 +34,8 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 ```
 Webcam / Image Upload
   → Preprocessing (OpenCV / PIL)
-  → ONNX model, quantized and optimized via Qualcomm AI Hub
-  → ONNX Runtime + QNN Execution Provider → Snapdragon NPU
+  → ONNX model, compiled for Snapdragon X Elite via Qualcomm AI Hub
+  → ONNX Runtime on the laptop CPU (Snapdragon NPU path prepared, not yet run on Snapdragon hardware)
   → Result: classification + confidence + inference latency
   → PyQt5 Desktop UI: live view, history, trend, explainability, batch mode
 ```
@@ -107,7 +108,7 @@ Full step-by-step instructions and the complete source code of every script are 
 ├── list_devices.py           # AI Hub device listing (utility)
 ├── find_windows_device.py    # AI Hub Windows device search (utility)
 ├── SmartQC_Project_Report.pdf
-├── SmartQC_Pitch_Deck.pdf / .pptx
+├── SmartQC_Pitch.pdf / .pptx
 └── SmartQC_Demo.mp4
 ```
 
@@ -124,13 +125,13 @@ Explanation-
 "I exported the model to ONNX and ran it through Qualcomm AI Hub, their cloud compilation service, to optimize it specifically for the Snapdragon X Elite chip. That gave me a genuinely deployment-ready model — not just a model that works in a notebook, but one compiled for real target hardware."
 
 4. Turning results into product decisions:-
-"Then I built an actual desktop app around it, and I made some deliberate product decisions here, not just engineering ones. For example, I added a confidence-threshold feature — if the model isn't confident, instead of forcing a guess, it flags the result as uncertain for manual review. I added that specifically after testing the model against a larger, messier batch of 352 real-world images and seeing it get a few genuinely ambiguous cases wrong — so I used that evaluation data to decide what feature to build next, rather than guessing."
+"Then I built an actual desktop app around it, and I made some deliberate product decisions here, not just engineering ones. For example, I added a confidence-threshold feature — if the model isn't confident, instead of forcing a guess, it flags the result as uncertain for manual review. I added that after running the model on a batch of 352 moldy photos from my dataset and seeing it get a few ambiguous cases wrong — so I used that evaluation data to decide what feature to build next, rather than guessing."
 
 5. Building for the real user, not just the demo:-
 "I also added Grad-CAM explainability — a heatmap that shows which part of the image the model actually looked at — because for something like quality inspection, an operator won't trust a black-box yes/no answer. Being able to see 'here's the mold it detected' builds real trust in the tool. And I added batch processing with CSV export, because a real inspection workflow isn't one image at a time — someone would want to run a whole folder and get a report."
 
 6. Results:-
-"On the real-world batch test — 352 images the model hadn't seen — it got 97.4% right, correctly flagged the ambiguous ones instead of guessing wrong, and that gave me confidence the system would hold up outside a clean lab dataset."
+"On validation it got 128 of 129 photos right. Some photos were repeated in the dataset, so I also measured without the copies: 97 of 98. It still needs a separate test on new photos from a real kitchen."
 
 7. Conclusion:-
 "So end to end: I went from identifying a real gap — affordable, private, on-device inspection — to a trained and rigorously evaluated model, to a deployment-optimized build, to an actual usable application with features driven by what the evaluation data told me operators would need, all documented so someone else could reproduce or extend it."

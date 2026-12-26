@@ -1,33 +1,12 @@
 # SmartQC: On-Device Visual Quality Inspection
 
-**A Windows app that finds mold on bread from a photo, shows what it looked at, and asks a person when it isn’t sure.**
+SmartQC is a Windows app that looks at a photo of bread and says good or defective. It runs on a normal laptop with no internet, shows what it looked at, and asks a person when it isn’t sure. On 98 photos it had not trained on, it made one mistake.
 
 [Web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/) | [Report](SmartQC_Project_Report.pdf) | [Slides](SmartQC_Pitch.pdf) | [Video](https://samaythakur.vercel.app/media/smartqc_video.mp4) | [Project page](https://samaythakur.vercel.app/#smartqc)
 
-| Made for | When |
-|---|---|
-| Qualcomm Snapdragon AI Lab Build & Present Challenge | September 2026 |
-
-## Contents
-
-1. [At a glance](#at-a-glance)
-2. [See it work](#see-it-work)
-3. [Understand the project](#understand-the-project)
-4. [How it works](#how-it-works)
-5. [Decisions and results](#decisions-and-results)
-6. [Terms and takeaways](#terms-and-takeaways)
-7. [Run it on your computer](#run-it-on-your-computer)
-8. [What is in this repository](#what-is-in-this-repository)
-
-**Short on time?** Read [At a glance](#at-a-glance). New words are explained in [Terms and takeaways](#terms-and-takeaways).
-
-## At a glance
-
-- **Problem:** Small food producers check quality by eye. Inspection machines cost too much, and cloud AI sends their photos off-site.
-- **What I did:** Took it from problem definition to a trained model, a working Windows app and a written report.
-- **Result:** 97 of 98 photos it had not trained on classified correctly. Unsure results go to a person.
-- **Limit:** Trained and tested on bread only, and not yet run on a Snapdragon NPU.
-- **Tools:** Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite
+| Made for | When | Tools |
+|---|---|---|
+| Qualcomm Snapdragon AI Lab Build & Present Challenge | September 2026 | Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite |
 
 ## See it work
 
@@ -45,46 +24,33 @@
 
 *The web demo after checking the sample photo. This photo is also in the training dataset, so it shows how the demo works, not how accurate it is. Photo: [Slice of bread with mould (1)](https://commons.wikimedia.org/wiki/File:Slice_of_bread_with_mould_%281%29.jpg) by Vincent van Zeijst, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 
-## Understand the project
+## The project, start to end
 
-### In simple words
+**1. The problem**<br>
+Small food makers check their products by eye. People get tired and miss things. Inspection machines cost too much, and cloud AI needs their photos sent off-site.
 
-Small food makers usually check their products by eye. People get tired and miss things. Machines that do this are expensive, and online AI services need your photos sent to someone else’s computer.
+**2. My idea**<br>
+An app that does the whole check on the laptop, explains each decision, and says “not sure” instead of guessing.
 
-So I built SmartQC, an app that runs on a normal laptop with no internet. You show it a photo of bread, and it says good or defective. It also shows which part of the photo made it decide.
+**3. Training the model**<br>
+I used 649 labeled photos, 297 fresh and 352 moldy. I took MobileNetV2, a small model that already knows everyday pictures, and trained it further on bread. I chose it because it is light enough for a laptop.
 
-If it isn’t sure, it says so and leaves the decision to a person. On 98 photos it had not trained on, it made one mistake. Next, I would test it on fresh photos from a real kitchen.
+**4. Building the app**<br>
+I built the Windows app in Python. It checks a webcam frame, one photo or a whole folder. A heatmap shows where the model looked. Any result below 70% confidence goes to a person.
 
-### Problem
+**5. A problem I found**<br>
+Some photos were in the dataset more than once, so part of my test was too easy. I took out the 31 test photos that had a copy in the training set and measured again.
 
-Checking food by eye is slow and depends on attention. Industrial inspection hardware is out of reach for small producers. Cloud AI adds delay, a cost for every scan, and production photos leaving the site.
+**6. The result**<br>
+97 of the remaining 98 were right. No fresh slice was rejected, and one moldy slice was called good.
 
-The goal was a tool that runs fully on a laptop the business might already own.
+**7. What is missing**<br>
+It knows only bread, and the test was small. The model is compiled for Snapdragon laptops but has not run on one. Next, I would test it on new photos from a real kitchen.
 
-### What success looked like
+**8. What I learned**<br>
+Check for repeated data before trusting a score. And a model that can say “not sure” is more useful than one that always answers.
 
-- Tell good bread from moldy bread reliably.
-- Work with no internet connection.
-- Show why it made each decision.
-- Handle a whole folder of photos, not just one.
-- Compile for Snapdragon laptops with Qualcomm’s own tools.
-
-### Who it is for
-
-- Small bakeries and food producers that check products by eye.
-- Workshops that can’t justify an industrial inspection line.
-- This is my starting assumption. I have not interviewed users yet.
-
-### Why it runs on the laptop
-
-- It keeps working without internet.
-- There is no cost for each scan.
-- Production photos stay with the business.
-- A Snapdragon NPU should use less power than a CPU. I have not measured that yet.
-
-## How it works
-
-### From photo to decision
+## In one picture
 
 ```mermaid
 flowchart TD
@@ -96,7 +62,12 @@ flowchart TD
     S0 --> S1 --> S2 --> S3 --> S4
 ```
 
-### What the app can do
+## More details
+
+Click a line to open it.
+
+<details>
+<summary><b>What the app can do</b></summary>
 
 | Feature | What it does |
 |---|---|
@@ -107,85 +78,10 @@ flowchart TD
 | **History** | Saves the time, label, confidence and speed of each check on the laptop |
 | **Defect-rate trend** | Charts how the share of defective items changes over time |
 
-### How I built it
-
-- Data: 649 labeled photos, 297 fresh and 352 moldy, split 80/20 with a fixed random seed.
-- Training: fine-tuned an ImageNet-trained MobileNetV2 for 12 epochs with Adam, using small flips, rotations and color changes. Kept the best epoch.
-- Export: converted the model to ONNX and compiled it for Snapdragon X Elite with Qualcomm AI Hub.
-- App: built the PyQt5 desktop app with live inspection, batch mode, CSV export, and history stored in SQLite.
-
-### Getting it ready for Snapdragon
-
-- Exported the model to ONNX as one file, with a fixed photo size of 224 × 224.
-- Sent it to Qualcomm AI Hub to compile for a Snapdragon X Elite laptop. The job finished with the status Results Ready.
-- The app’s menu lists both CPU and NPU, but the NPU option is not connected yet. Every check runs on the CPU.
-- My laptop has no Snapdragon chip, so the NPU version is compiled but not run.
-
-![Qualcomm AI Hub showing the finished compile job for Snapdragon X Elite](Images/aihub_success.png)
-
-*The finished compile job in Qualcomm AI Hub.*
-
-### Step by step
-
-| Step | What was done |
-|---|---|
-| **1. Collect** | 649 labeled photos in two folders: 297 fresh, 352 moldy |
-| **2. Split** | 520 for training and 129 for validation, with a fixed random seed of 42 |
-| **3. Prepare** | Resize to 224 × 224 and normalize colors the way the pretrained model expects |
-| **4. Vary** | Small random flips, 10° rotations, and brightness and contrast changes, on training photos only |
-| **5. Train** | 12 passes, 16 photos at a time, Adam optimizer, learning rate 0.0001 |
-| **6. Choose** | Kept the version with the best validation accuracy |
-| **7. Export** | Converted from PyTorch to ONNX so it runs without the training code |
-| **8. Compile** | Compiled for Snapdragon X Elite in Qualcomm AI Hub |
-| **9. Build the app** | Live view, uncertainty slider, heatmap, history, folder check and CSV export |
-| **10. Check again** | Found repeated photos and measured without them |
-
-### Training settings, in full
-
-<details>
-<summary><b>Show the training settings</b></summary>
-
-| Setting | Value |
-|---|---|
-| **Base model** | MobileNetV2, already trained on ImageNet |
-| **What was trained** | The whole network, with a new last layer for two classes |
-| **Photo size** | 224 × 224 |
-| **Photos at a time (batch size)** | 16 |
-| **Passes through the data (epochs)** | 12 |
-| **Optimizer and learning rate** | Adam, 0.0001 |
-| **Loss function** | Cross-entropy |
-| **Random changes to training photos** | Left-right flip, up to 10° rotation, brightness and contrast |
-| **Random seed** | 42, so the split can be repeated |
-
 </details>
 
-### Tools and why each one is there
-
-| Tool | Used for |
-|---|---|
-| **PyTorch, torchvision** | Training MobileNetV2, which had already learned from ImageNet |
-| **ONNX, ONNX Runtime** | Running the model without the training code |
-| **Qualcomm AI Hub** | Compiling the model for Snapdragon X Elite |
-| **PyQt5** | The Windows app |
-| **OpenCV, Pillow** | Reading and preparing photos |
-| **SQLite** | Saving the inspection history |
-| **scikit-learn, matplotlib** | Measuring results and drawing charts |
-| **Streamlit** | The web demo |
-
-### Why there are two versions
-
-| Compared | Windows app | Web demo |
-|---|---|---|
-| **Why it exists** | The real product: works with no internet | Lets anyone try the model without installing it |
-| **Built with** | PyQt5 | Streamlit |
-| **Runs on** | The laptop’s CPU | An online server’s CPU |
-| **Model** | Same trained model, in ONNX format | Same trained model, in PyTorch |
-
-Neither version has run on a Snapdragon NPU yet.
-
-## Decisions and results
-
-### Decisions and trade-offs
+<details>
+<summary><b>Decisions and trade-offs</b></summary>
 
 | Decision | Why |
 |---|---|
@@ -194,7 +90,10 @@ Neither version has run on a Snapdragon NPU yet.
 | **A heatmap for each result** | An operator can see what the model looked at before trusting it |
 | **Everything stored locally** | No cost per scan, and photos never leave the site |
 
-### Results
+</details>
+
+<details>
+<summary><b>Results</b></summary>
 
 | Test | Result |
 |---|---|
@@ -207,77 +106,20 @@ Some photos appeared more than once in the dataset, so 31 validation photos had 
 
 An earlier batch run marked 343 of 352 moldy photos as defective. Most of those photos were also used for training, so I don’t count it as an independent test.
 
-### Scores by class
-
-| Class | Precision | Recall | F1 | Photos |
-|---|---|---|---|---|
-| **Good (fresh)** | 0.980 | 1.000 | 0.990 | 50 |
-| **Defective (moldy)** | 1.000 | 0.987 | 0.994 | 79 |
-
-Precision: when it says defective, how often is it right? Recall: of all moldy slices, how many did it find? The one mistake was a moldy slice called good.
-
-ROC-AUC, which measures how well the two classes separate, is 0.9997. These scores are for the original 129 photos, including the 31 with copies, so they are a best case.
-
-### Training run, in full
+</details>
 
 <details>
-<summary><b>Show the score after each of the 12 epochs</b></summary>
+<summary><b>Getting it ready for Snapdragon</b></summary>
 
-| Epoch | Training loss | Training accuracy | Validation accuracy |
-|---|---|---|---|
-| **1** | 0.2621 | 90.2% | 98.4% |
-| **2** | 0.1234 | 95.6% | 99.2% |
-| **3** | 0.0647 | 97.7% | 99.2% |
-| **4** | 0.0595 | 98.1% | 98.4% |
-| **5** | 0.0374 | 99.2% | 98.4% |
-| **6** | 0.0208 | 99.4% | 98.4% |
-| **7** | 0.0169 | 99.4% | 97.7% |
-| **8** | 0.0135 | 99.6% | 98.4% |
-| **9** | 0.0538 | 99.2% | 98.4% |
-| **10** | 0.0698 | 97.7% | 98.4% |
-| **11** | 0.0220 | 99.0% | 96.9% |
-| **12** | 0.0202 | 99.6% | 98.4% |
-
-The best validation result came at epoch 2. Later passes raised the training score but not the validation score, so more training was not helping. The saved model is the best one, not the last.
+- Exported the model to ONNX as one file, with a fixed photo size of 224 × 224.
+- Sent it to Qualcomm AI Hub to compile for a Snapdragon X Elite laptop. The job finished with the status Results Ready.
+- The app’s menu lists both CPU and NPU, but the NPU option is not connected yet. Every check runs on the CPU.
+- My laptop has no Snapdragon chip, so the NPU version is compiled but not run.
 
 </details>
 
-### Batch run of 352 moldy photos, in full
-
 <details>
-<summary><b>Show the batch run and why it is not a fair test</b></summary>
-
-| Result | Photos |
-|---|---|
-| **Marked defective** | 343 |
-| **Marked uncertain, below 70% confidence** | 6 |
-| **Wrongly marked good** | 3 |
-
-That is 97.4%, but all 352 photos come from the same dataset used to train and check the model. It shows that batch mode works. It does not show how the model does on new photos.
-
-Typical time was 4.5 ms per photo on a laptop CPU.
-
-</details>
-
-![The app showing a heatmap over the moldy part of a slice](Images/gradcam_result.png)
-
-*Red marks what influenced the decision most.*
-
-### Limits
-
-- The validation photos were also used to pick the best epoch, so a fresh test set is still needed.
-- The model compiled for the Snapdragon NPU, but every result here is from a laptop CPU.
-- The checked set is small: 98 photos. A real product needs far more, from different kitchens and lighting.
-- It knows only bread, and only good or defective.
-
-### What I would do next
-
-- Remove duplicate photos before splitting, then collect a separate test set from a real kitchen or bakery.
-- Run it on Snapdragon hardware and measure speed.
-- Try it with a few food producers before adding more products.
-- Later: name the type of defect, add other products such as produce or packaging, and combine results from several stations.
-
-### Report corrections
+<summary><b>Report corrections</b></summary>
 
 | The report says | The project files show |
 |---|---|
@@ -287,9 +129,10 @@ Typical time was 4.5 ms per photo on a laptop CPU.
 
 I checked the project again after submitting the report. This page uses the corrected facts.
 
-## Terms and takeaways
+</details>
 
-### Words to know
+<details>
+<summary><b>Terms used</b></summary>
 
 | Term | Plain meaning |
 |---|---|
@@ -304,11 +147,30 @@ I checked the project again after submitting the report. This page uses the corr
 | **Precision and recall** | Precision: how often a “defective” call is right. Recall: how many moldy slices were found |
 | **Quantization** | Storing a model in smaller numbers so it runs faster. Not done here yet |
 
-### What I learned
+</details>
 
-- Check for repeated photos before splitting the data. Copies in both sets make a model look better than it is.
-- A model that can say “I’m not sure” is more useful than one that always answers.
-- Knowing which mistake costs more should shape the product. Here, passing moldy bread is worse than checking good bread twice.
+<details>
+<summary><b>Questions you might have</b></summary>
+
+**Why does the report say 97.4% on real-world photos?**<br>
+That batch used photos from my own dataset, so it isn’t a fair test of new photos. The result I stand by is 97 of 98 on photos the model had not trained on.
+
+**How do you know it didn’t just memorize the photos?**<br>
+I removed validation photos that had a copy in the training set and measured again. It got 97 of the remaining 98 right. A fully separate test set is still needed.
+
+**Why is the uncertainty limit 70%?**<br>
+It is a starting point, not a proven best value. The app has a slider from 50% to 99%, so each user can choose how careful it should be.
+
+**Why not use a cloud AI service?**<br>
+Photos would leave the site, each scan would cost money, and it would stop working without internet.
+
+**Did it run on a Snapdragon chip?**<br>
+The model compiled successfully for Snapdragon X Elite in Qualcomm AI Hub. The app itself has only run on a laptop CPU.
+
+**Has a real food producer used it?**<br>
+Not yet. It was built for a challenge, and testing with real users is the next step.
+
+</details>
 
 ## Run it on your computer
 

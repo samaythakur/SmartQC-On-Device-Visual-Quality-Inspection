@@ -15,11 +15,11 @@
 3. [Understand the project](#understand-the-project)
 4. [How it works](#how-it-works)
 5. [Decisions and results](#decisions-and-results)
-6. [Study guide](#study-guide)
+6. [Terms and takeaways](#terms-and-takeaways)
 7. [Run it on your computer](#run-it-on-your-computer)
 8. [What is in this repository](#what-is-in-this-repository)
 
-**Short on time?** Read [At a glance](#at-a-glance). **Studying it?** Go in order, then answer the questions in the [Study guide](#study-guide) without looking.
+**Short on time?** Read [At a glance](#at-a-glance). New words are explained in [Terms and takeaways](#terms-and-takeaways).
 
 ## At a glance
 
@@ -186,7 +186,7 @@ An earlier batch run marked 343 of 352 moldy photos as defective. Most of those 
 - Run it on Snapdragon hardware and measure speed.
 - Try it with a few food producers before adding more products.
 
-## Study guide
+## Terms and takeaways
 
 ### Words to know
 
@@ -205,45 +205,6 @@ An earlier batch run marked 343 of 352 moldy photos as defective. Most of those 
 - Check for repeated photos before splitting the data. Copies in both sets make a model look better than it is.
 - A model that can say “I’m not sure” is more useful than one that always answers.
 - Knowing which mistake costs more should shape the product. Here, passing moldy bread is worse than checking good bread twice.
-
-### Test yourself
-
-Answer out loud first, then open the answer.
-
-<details>
-<summary><b>How do you know it didn’t just memorize the photos?</b></summary>
-
-I removed validation photos that had a copy in the training set and measured again. It got 97 of the remaining 98 right. A fully separate test set is still needed.
-
-</details>
-
-<details>
-<summary><b>Why is the uncertainty limit 70%?</b></summary>
-
-It is a starting point, not a proven best value. The app has a slider from 50% to 99%, so each user can choose how careful it should be.
-
-</details>
-
-<details>
-<summary><b>Why not use a cloud AI service?</b></summary>
-
-Photos would leave the site, each scan would cost money, and it would stop working without internet.
-
-</details>
-
-<details>
-<summary><b>Did it run on a Snapdragon chip?</b></summary>
-
-The model compiled successfully for Snapdragon X Elite in Qualcomm AI Hub. The app itself has only run on a laptop CPU.
-
-</details>
-
-<details>
-<summary><b>Has a real food producer used it?</b></summary>
-
-Not yet. It was built for a challenge, and testing with real users is the next step.
-
-</details>
 
 ## Run it on your computer
 

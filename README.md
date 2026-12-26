@@ -67,6 +67,20 @@ The goal was a tool that runs fully on a laptop the business might already own.
 - Work with no internet connection.
 - Show why it made each decision.
 - Handle a whole folder of photos, not just one.
+- Compile for Snapdragon laptops with Qualcomm’s own tools.
+
+### Who it is for
+
+- Small bakeries and food producers that check products by eye.
+- Workshops that can’t justify an industrial inspection line.
+- This is my starting assumption. I have not interviewed users yet.
+
+### Why it runs on the laptop
+
+- It keeps working without internet.
+- There is no cost for each scan.
+- Production photos stay with the business.
+- A Snapdragon NPU should use less power than a CPU. I have not measured that yet.
 
 ## How it works
 
@@ -100,6 +114,17 @@ flowchart TD
 - Export: converted the model to ONNX and compiled it for Snapdragon X Elite with Qualcomm AI Hub.
 - App: built the PyQt5 desktop app with live inspection, batch mode, CSV export, and history stored in SQLite.
 
+### Getting it ready for Snapdragon
+
+- Exported the model to ONNX as one file, with a fixed photo size of 224 × 224.
+- Sent it to Qualcomm AI Hub to compile for a Snapdragon X Elite laptop. The job finished with the status Results Ready.
+- The app’s menu lists both CPU and NPU, but the NPU option is not connected yet. Every check runs on the CPU.
+- My laptop has no Snapdragon chip, so the NPU version is compiled but not run.
+
+![Qualcomm AI Hub showing the finished compile job for Snapdragon X Elite](Images/aihub_success.png)
+
+*The finished compile job in Qualcomm AI Hub.*
+
 ### Step by step
 
 | Step | What was done |
@@ -114,6 +139,25 @@ flowchart TD
 | **8. Compile** | Compiled for Snapdragon X Elite in Qualcomm AI Hub |
 | **9. Build the app** | Live view, uncertainty slider, heatmap, history, folder check and CSV export |
 | **10. Check again** | Found repeated photos and measured without them |
+
+### Training settings, in full
+
+<details>
+<summary><b>Show the training settings</b></summary>
+
+| Setting | Value |
+|---|---|
+| **Base model** | MobileNetV2, already trained on ImageNet |
+| **What was trained** | The whole network, with a new last layer for two classes |
+| **Photo size** | 224 × 224 |
+| **Photos at a time (batch size)** | 16 |
+| **Passes through the data (epochs)** | 12 |
+| **Optimizer and learning rate** | Adam, 0.0001 |
+| **Loss function** | Cross-entropy |
+| **Random changes to training photos** | Left-right flip, up to 10° rotation, brightness and contrast |
+| **Random seed** | 42, so the split can be repeated |
+
+</details>
 
 ### Tools and why each one is there
 
@@ -130,11 +174,11 @@ flowchart TD
 
 ### Why there are two versions
 
-|  | Windows app | Web demo |
+| Compared | Windows app | Web demo |
 |---|---|---|
 | **Why it exists** | The real product: works with no internet | Lets anyone try the model without installing it |
 | **Built with** | PyQt5 | Streamlit |
-| **Runs on** | The laptop's CPU | An online server's CPU |
+| **Runs on** | The laptop’s CPU | An online server’s CPU |
 | **Model** | Same trained model, in ONNX format | Same trained model, in PyTorch |
 
 Neither version has run on a Snapdragon NPU yet.
@@ -163,12 +207,57 @@ Some photos appeared more than once in the dataset, so 31 validation photos had 
 
 An earlier batch run marked 343 of 352 moldy photos as defective. Most of those photos were also used for training, so I don’t count it as an independent test.
 
-**Other measurements**
+### Scores by class
 
-| Measure | Value |
+| Class | Precision | Recall | F1 | Photos |
+|---|---|---|---|---|
+| **Good (fresh)** | 0.980 | 1.000 | 0.990 | 50 |
+| **Defective (moldy)** | 1.000 | 0.987 | 0.994 | 79 |
+
+Precision: when it says defective, how often is it right? Recall: of all moldy slices, how many did it find? The one mistake was a moldy slice called good.
+
+ROC-AUC, which measures how well the two classes separate, is 0.9997. These scores are for the original 129 photos, including the 31 with copies, so they are a best case.
+
+### Training run, in full
+
+<details>
+<summary><b>Show the score after each of the 12 epochs</b></summary>
+
+| Epoch | Training loss | Training accuracy | Validation accuracy |
+|---|---|---|---|
+| **1** | 0.2621 | 90.2% | 98.4% |
+| **2** | 0.1234 | 95.6% | 99.2% |
+| **3** | 0.0647 | 97.7% | 99.2% |
+| **4** | 0.0595 | 98.1% | 98.4% |
+| **5** | 0.0374 | 99.2% | 98.4% |
+| **6** | 0.0208 | 99.4% | 98.4% |
+| **7** | 0.0169 | 99.4% | 97.7% |
+| **8** | 0.0135 | 99.6% | 98.4% |
+| **9** | 0.0538 | 99.2% | 98.4% |
+| **10** | 0.0698 | 97.7% | 98.4% |
+| **11** | 0.0220 | 99.0% | 96.9% |
+| **12** | 0.0202 | 99.6% | 98.4% |
+
+The best validation result came at epoch 2. Later passes raised the training score but not the validation score, so more training was not helping. The saved model is the best one, not the last.
+
+</details>
+
+### Batch run of 352 moldy photos, in full
+
+<details>
+<summary><b>Show the batch run and why it is not a fair test</b></summary>
+
+| Result | Photos |
 |---|---|
-| **ROC-AUC on the 129 photos** | 0.9997, where 1 is perfect |
-| **Qualcomm AI Hub** | Compile job `jpe782z15` finished for Snapdragon X Elite CRD |
+| **Marked defective** | 343 |
+| **Marked uncertain, below 70% confidence** | 6 |
+| **Wrongly marked good** | 3 |
+
+That is 97.4%, but all 352 photos come from the same dataset used to train and check the model. It shows that batch mode works. It does not show how the model does on new photos.
+
+Typical time was 4.5 ms per photo on a laptop CPU.
+
+</details>
 
 ![The app showing a heatmap over the moldy part of a slice](Images/gradcam_result.png)
 
@@ -178,6 +267,7 @@ An earlier batch run marked 343 of 352 moldy photos as defective. Most of those 
 
 - The validation photos were also used to pick the best epoch, so a fresh test set is still needed.
 - The model compiled for the Snapdragon NPU, but every result here is from a laptop CPU.
+- The checked set is small: 98 photos. A real product needs far more, from different kitchens and lighting.
 - It knows only bread, and only good or defective.
 
 ### What I would do next
@@ -185,6 +275,17 @@ An earlier batch run marked 343 of 352 moldy photos as defective. Most of those 
 - Remove duplicate photos before splitting, then collect a separate test set from a real kitchen or bakery.
 - Run it on Snapdragon hardware and measure speed.
 - Try it with a few food producers before adding more products.
+- Later: name the type of defect, add other products such as produce or packaging, and combine results from several stations.
+
+### Report corrections
+
+| The report says | The project files show |
+|---|---|
+| **359 fresh and 290 moldy photos** | 297 fresh and 352 moldy. The total of 649 is right |
+| **The 352-photo batch was independent of the training data** | All 352 photos are in the project’s own dataset |
+| **The model was quantized** | It was compiled for Snapdragon, not quantized |
+
+I checked the project again after submitting the report. This page uses the corrected facts.
 
 ## Terms and takeaways
 
@@ -199,6 +300,9 @@ An earlier batch run marked 343 of 352 moldy photos as defective. Most of those 
 | **NPU** | Neural processing unit: a chip part made for running AI models |
 | **Grad-CAM** | A heatmap of the image areas that influenced the decision |
 | **Validation set** | Photos kept aside to check the model during training |
+| **Epoch** | One full pass through the training photos |
+| **Precision and recall** | Precision: how often a “defective” call is right. Recall: how many moldy slices were found |
+| **Quantization** | Storing a model in smaller numbers so it runs faster. Not done here yet |
 
 ### What I learned
 

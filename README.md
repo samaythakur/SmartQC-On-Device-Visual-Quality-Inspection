@@ -71,17 +71,15 @@ I would collect new photos from a real kitchen, because 98 photos is a small tes
 
 Always check for repeated photos before trusting a score.
 
-## In one picture
+## The steps at a glance
 
-```mermaid
-flowchart LR
-    S0["<b>Capture</b><br/>Webcam frame or uploaded photo"]
-    S1["<b>Prepare</b><br/>Resize to 224 × 224 and normalize"]
-    S2["<b>Classify</b><br/>MobileNetV2 model through ONNX Runtime"]
-    S3["<b>Check confidence</b><br/>Below 70% is marked uncertain"]
-    S4["<b>Show and log</b><br/>Result, heatmap and saved history"]
-    S0 --> S1 --> S2 --> S3 --> S4
-```
+| Step | What happens |
+|---|---|
+| **1. Capture** | Webcam frame or uploaded photo |
+| **2. Prepare** | Resize to 224 × 224 and normalize |
+| **3. Classify** | MobileNetV2 model through ONNX Runtime |
+| **4. Check confidence** | Below 70% is marked uncertain |
+| **5. Show and log** | Result, heatmap and saved history |
 
 ## More details
 

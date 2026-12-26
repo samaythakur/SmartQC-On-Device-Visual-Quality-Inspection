@@ -11,17 +11,17 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 <!-- demo -->
 ## See It Work
 
-[![SmartQC checking a moldy slice of bread, then showing the heatmap and a batch run](images/demo.gif)](https://samaythakur.vercel.app/media/smartqc_video.mp4)
+[![SmartQC checking a moldy slice of bread, then showing the heatmap and a batch run](Images/demo.gif)](https://samaythakur.vercel.app/media/smartqc_video.mp4)
 
 *Sped up 8 times. [Watch the full video](https://samaythakur.vercel.app/media/smartqc_video.mp4).*
 
 ### Try it yourself
 
-1. Save this sample photo: open [sample_moldy_bread.jpg](images/sample_moldy_bread.jpg) and press the download button.
+1. Save this sample photo: open [sample_moldy_bread.jpg](Images/sample_moldy_bread.jpg) and press the download button.
 2. Open the [web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/). It may take a minute to start.
 3. Upload the photo. It should say **Defective**.
 
-<img src="images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread covered in mold">
+<img src="Images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread covered in mold">
 
 *This photo is not in the training dataset. Photo: [Moldy bread](https://commons.wikimedia.org/wiki/File:Moldy_bread.jpg) by Jan Myšák, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 

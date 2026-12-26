@@ -8,6 +8,15 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 
 ---
 
+<!-- summary -->
+## Summary
+
+- **Problem:** Small food producers check quality by eye. Inspection machines cost too much, and cloud AI sends their photos off-site.
+- **What I did:** Took it from problem definition to a trained model, a working Windows app and a written report.
+- **Result:** 97 of 98 photos it had not trained on classified correctly. Unsure results go to a person.
+- **Limit:** Trained and tested on bread only, and not yet run on a Snapdragon NPU.
+- **Tools:** Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite
+
 <!-- demo -->
 ## See It Work
 
@@ -21,9 +30,9 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 2. Open the [web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/). It may take a minute to start.
 3. Upload the photo. It should say **Defective**.
 
-<img src="Images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread covered in mold">
+<img src="Images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread with one round patch of mold">
 
-*This photo is not in the training dataset. Photo: [Moldy bread](https://commons.wikimedia.org/wiki/File:Moldy_bread.jpg) by Jan Myšák, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
+*This photo is not in the training dataset. Photo: [Brot-Schimmel](https://commons.wikimedia.org/wiki/File:Brot-Schimmel.JPG) by Mattes, public domain, resized.*
 
 ## Results
 

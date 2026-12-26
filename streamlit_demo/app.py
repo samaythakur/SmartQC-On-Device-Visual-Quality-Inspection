@@ -24,13 +24,19 @@ version designed for Snapdragon NPU execution using the Qualcomm AI
 Hub / QNN deployment path.
 
 Run locally:
-    pip install -r requirements.txt
-    streamlit run app.py
+    pip install -r streamlit_demo/requirements.txt
+    streamlit run streamlit_demo/app.py
+
+Run it from the main project folder, so .streamlit/config.toml is used.
+The look is in style.css.
 """
 
+import base64
+import html
 import os
 import time
 
+import altair as alt
 import cv2
 import numpy as np
 import pandas as pd
@@ -53,6 +59,10 @@ WEIGHTS_PATH = os.path.join(
 
 IMG_SIZE = 224
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+PORTFOLIO_URL = "https://samaythakur.vercel.app/#smartqc"
+
 GITHUB_URL = (
     "https://github.com/samaythakur/"
     "SmartQC-On-Device-Visual-Quality-Inspection"
@@ -64,7 +74,7 @@ GITHUB_URL = (
 # ============================================================================
 
 st.set_page_config(
-    page_title="SmartQC — Visual Quality Inspection",
+    page_title="SmartQC: Visual Quality Inspection",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -72,85 +82,31 @@ st.set_page_config(
 
 
 # ============================================================================
-# CUSTOM CSS
+# STYLE
 # ============================================================================
 
-st.markdown(
-    """
-    <style>
+@st.cache_resource
+def load_css(changed):
+    """style.css plus the font. `changed` reloads it when the file is edited."""
 
-    /* Main page */
-    .block-container {
-        padding-top: 1.2rem;
-        padding-bottom: 1rem;
-    }
+    with open(os.path.join(HERE, "instrument-sans.woff2"), "rb") as f:
+        font = base64.b64encode(f.read()).decode()
 
-    /* Hide Streamlit sidebar */
-    section[data-testid="stSidebar"] {
-        display: none;
-    }
+    with open(os.path.join(HERE, "style.css"), encoding="utf-8") as f:
+        css = f.read()
 
-    [data-testid="collapsedControl"] {
-        display: none;
-    }
+    return (
+        '<style>@font-face{font-family:"Instrument Sans";font-weight:400 700;'
+        "font-stretch:75% 100%;font-display:swap;"
+        f'src:url("data:font/woff2;base64,{font}") format("woff2")}}\n{css}</style>'
+    )
 
-    /* Result cards */
-    .result-card {
-        padding: 1.2rem;
-        border-radius: 12px;
-        margin: 0.5rem 0 1rem 0;
-        border: 1px solid rgba(128,128,128,0.25);
-    }
 
-    .result-label {
-        font-size: 1.7rem;
-        font-weight: 700;
-    }
+def show(markup):
+    st.markdown(markup, unsafe_allow_html=True)
 
-    .result-confidence {
-        font-size: 1rem;
-        opacity: 0.8;
-    }
 
-    /* Metric cards */
-    .metric-card {
-        padding: 1rem;
-        border-radius: 10px;
-        border: 1px solid rgba(128,128,128,0.25);
-        text-align: center;
-    }
-
-    .metric-value {
-        font-size: 1.5rem;
-        font-weight: 700;
-    }
-
-    .metric-label {
-        font-size: 0.8rem;
-        opacity: 0.7;
-    }
-
-    /* Info box */
-    .demo-note {
-        padding: 0.8rem 1rem;
-        border-left: 4px solid #4c9aff;
-        background: rgba(76,154,255,0.08);
-        border-radius: 5px;
-        margin: 1rem 0;
-    }
-
-    /* Footer */
-    .footer {
-        text-align: center;
-        opacity: 0.6;
-        padding-top: 2rem;
-        font-size: 0.85rem;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True
-)
+show(load_css(os.path.getmtime(os.path.join(HERE, "style.css"))))
 
 
 # ============================================================================
@@ -546,17 +502,81 @@ def calculate_summary():
 
 
 # ============================================================================
-# HEADER
+# SMALL PIECES OF THE SCREEN
 # ============================================================================
 
-st.title("SmartQC: On-Device Visual Quality Inspection")
+def heading(title, text):
+    show(f'<h2>{title}</h2><p class="lede">{text}</p>')
+
+
+def empty(title, text):
+    show(f'<div class="empty"><div><b>{title}</b>{text}</div></div>')
+
+
+def numbers(items):
+    cells = "".join(
+        f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in items
+    )
+    show(f'<dl class="nums">{cells}</dl>')
+
+
+def meter(name, value, note="", mark=None):
+    tick = f'<u style="left:{mark}%"></u>' if mark is not None else ""
+    note = f"<small>{note}</small>" if note else ""
+    show(
+        f'<div class="meter"><p><b>{name}</b><span>{value * 100:.1f}%</span></p>'
+        f'<div class="track"><i style="width:{value * 100:.1f}%"></i>{tick}</div>'
+        f"{note}</div>"
+    )
+
+
+def show_result(last):
+    label = last["label"]
+    confidence = last["confidence"]
+
+    if last["uncertain"]:
+        kind = "Uncertain"
+        text = f"Best guess: {label} ({confidence * 100:.1f}%). A person should check it."
+    else:
+        kind = label
+        text = f"{confidence * 100:.1f}% confidence"
+
+    show(
+        f'<div class="verdict {kind.lower()}" role="status">'
+        f"<b>{kind}</b><span>{text}</span></div>"
+    )
+
+    limit = last["threshold"]
+    meter(
+        "Confidence",
+        confidence,
+        f"The line marks your threshold, {limit}%. Below it, the result is Uncertain.",
+        mark=limit,
+    )
+
+    for name, value in last["per_class"].items():
+        meter(f"Probability: {name}", value)
+
+    show(
+        '<dl class="facts">'
+        f"<div><dt>Photo</dt><dd>{html.escape(last['filename'])}</dd></div>"
+        f"<div><dt>Latency</dt><dd>{last['latency_ms']:.1f} ms</dd></div>"
+        "<div><dt>Backend</dt><dd>CPU (Streamlit server)</dd></div>"
+        "</dl>"
+    )
 
 
 # ============================================================================
+# TOP BAR AND TABS
 # ============================================================================
-# TABS
 
-# ============================================================================
+show(
+    '<div class="bar"><div><div class="name" role="heading" aria-level="1">SmartQC'
+    "<span>On-Device Visual Quality Inspection</span></div><nav>"
+    f'<a href="{GITHUB_URL}" target="_blank" rel="noopener">Source code</a>'
+    f'<a href="{PORTFOLIO_URL}" target="_blank" rel="noopener">About the project</a>'
+    "</nav></div></div>"
+)
 
 (
     inspection_tab,
@@ -564,15 +584,7 @@ st.title("SmartQC: On-Device Visual Quality Inspection")
     trend_tab,
     explainability_tab,
     batch_tab
-) = st.tabs(
-    [
-        "Inspection",
-        "History",
-        "Trend",
-        "Explainability",
-        "Batch"
-    ]
-)
+) = st.tabs(["Inspection", "History", "Trend", "Explainability", "Batch"])
 
 
 # ============================================================================
@@ -581,592 +593,169 @@ st.title("SmartQC: On-Device Visual Quality Inspection")
 
 with inspection_tab:
 
-    st.subheader("Inspection")
+    setup, output = st.columns([1, 2], gap="large")
 
-    input_source = st.radio(
-        "Input source",
-        [
-            "Upload Image",
-            "Camera"
-        ],
-        horizontal=True
-    )
+    with setup, st.container(key="setup"):
 
-    uploaded_file = None
-
-    # ------------------------------------------------------------------------
-    # Upload image
-    # ------------------------------------------------------------------------
-
-    if input_source == "Upload Image":
-
-        uploaded_file = st.file_uploader(
-            "Upload a bread image",
-            type=[
-                "png",
-                "jpg",
-                "jpeg"
-            ],
-            help="Upload a clear image of the product."
+        input_source = st.radio(
+            "Input source",
+            ["Upload Image", "Camera"],
+            horizontal=True
         )
 
-    # ------------------------------------------------------------------------
-    # Camera
-    # ------------------------------------------------------------------------
-
-    else:
-
-        uploaded_file = st.camera_input(
-            "Take a picture"
-        )
-
-    threshold = st.slider(
-        "Confidence threshold (%)",
-        min_value=50,
-        max_value=99,
-        value=70,
-        step=1
-    )
-
-    st.caption(
-        "Predictions below this threshold are flagged as "
-        "**UNCERTAIN** instead of being forced into Good/Defective."
-    )
-
-    if uploaded_file is not None:
-
-        image = Image.open(
-            uploaded_file
-        ).convert("RGB")
-
-        image_rgb = np.array(
-            image
-        )
-
-        st.divider()
-
-        left, right = st.columns(
-            [1.1, 1]
-        )
-
-        # --------------------------------------------------------------------
-        # Image
-        # --------------------------------------------------------------------
-
-        with left:
-
-            st.markdown(
-                "### Input Image"
+        if input_source == "Upload Image":
+            uploaded_file = st.file_uploader(
+                "Upload a bread image",
+                type=["png", "jpg", "jpeg"],
+                help="Upload a clear image of the product."
             )
-
-            st.image(
-                image_rgb,
-                caption="Inspection image",
-                width="stretch"
-            )
-
-        # --------------------------------------------------------------------
-        # Run inspection
-        # --------------------------------------------------------------------
-
-        with right:
-
-            st.markdown(
-                "### Inspection Controls"
-            )
-
-            run_inspection = st.button(
-                "Run Inspection",
-                type="primary",
-                use_container_width=True
-            )
-
-            if run_inspection:
-
-                with st.spinner(
-                    "Running SmartQC inspection..."
-                ):
-
-                    result = predict_with_gradcam(
-                        image_rgb
-                    )
-
-                label = result["label"]
-                confidence = result["confidence"]
-                latency_ms = result["latency_ms"]
-
-                uncertain = (
-                    confidence <
-                    threshold / 100.0
-                )
-
-                result["uncertain"] = uncertain
-
-                # Save result for other tabs
-                st.session_state.last_result = {
-                    **result,
-                    "image": image_rgb,
-                    "filename": uploaded_file.name
-                }
-
-                # Add history
-                add_history(
-                    filename=uploaded_file.name,
-                    label=label,
-                    confidence=confidence,
-                    latency_ms=latency_ms,
-                    uncertain=uncertain
-                )
-
-            # ---------------------------------------------------------------
-            # Display latest result
-            # ---------------------------------------------------------------
-
-            last = st.session_state.last_result
-
-            if last is not None:
-
-                label = last["label"]
-                confidence = last["confidence"]
-                latency_ms = last["latency_ms"]
-                uncertain = last["uncertain"]
-
-                if uncertain:
-
-                    st.warning(
-                        f"UNCERTAIN — Best guess: "
-                        f"{label} "
-                        f"({confidence * 100:.1f}%)"
-                    )
-
-                elif label == "Good":
-
-                    st.success(
-                        f"GOOD — "
-                        f"{confidence * 100:.1f}% confidence"
-                    )
-
-                else:
-
-                    st.error(
-                        f"DEFECTIVE — "
-                        f"{confidence * 100:.1f}% confidence"
-                    )
-
-                metric1, metric2 = st.columns(2)
-
-                with metric1:
-
-                    st.metric(
-                        "Confidence",
-                        f"{confidence * 100:.1f}%"
-                    )
-
-                with metric2:
-
-                    st.metric(
-                        "Latency",
-                        f"{latency_ms:.1f} ms"
-                    )
-
-                st.caption(
-                    "Backend: CPU (Streamlit server)"
-                )
-
-                st.markdown(
-                    "### Class Probabilities"
-                )
-
-                probability_df = pd.DataFrame(
-                    {
-                        "Probability": last[
-                            "per_class"
-                        ]
-                    }
-                )
-
-                st.bar_chart(
-                    probability_df
-                )
-
-            else:
-
-                st.info(
-                    "Upload an image and click "
-                    "**Run Inspection**."
-                )
-
-
-# ============================================================================
-# HISTORY TAB
-# ============================================================================
-
-with history_tab:
-
-    st.subheader(
-        "Inspection History"
-    )
-
-    st.caption(
-        "History shown here is for the current browser session."
-    )
-
-    df_history = history_dataframe()
-
-    summary = calculate_summary()
-
-    if summary["total"] > 0:
-
-        c1, c2, c3, c4 = st.columns(4)
-
-        with c1:
-            st.metric(
-                "Total",
-                summary["total"]
-            )
-
-        with c2:
-            st.metric(
-                "Good",
-                summary["good"]
-            )
-
-        with c3:
-            st.metric(
-                "Defective",
-                summary["defective"]
-            )
-
-        with c4:
-            st.metric(
-                "Uncertain",
-                summary["uncertain"]
-            )
-
-        st.divider()
-
-        st.dataframe(
-            df_history,
-            use_container_width=True,
-            hide_index=True
-        )
-
-        csv_history = df_history.to_csv(
-            index=False
-        )
-
-        st.download_button(
-            "Export History CSV",
-            data=csv_history,
-            file_name="smartqc_history.csv",
-            mime="text/csv"
-        )
-
-        if st.button(
-            "Clear Current Session History"
-        ):
-
-            st.session_state.history = []
-
-            st.rerun()
-
-    else:
-
-        st.info(
-            "No inspections have been performed yet."
-        )
-
-
-# ============================================================================
-# TREND TAB
-# ============================================================================
-
-with trend_tab:
-
-    st.subheader(
-        "Defect Rate Trend"
-    )
-
-    df_history = history_dataframe()
-
-    if not df_history.empty:
-
-        trend_df = df_history.copy()
-
-        trend_df["Defective"] = (
-            trend_df["Result"]
-            .eq("Defective")
-            .astype(int)
-        )
-
-        trend_df["Inspection #"] = range(
-            1,
-            len(trend_df) + 1
-        )
-
-        # Rolling defect rate
-        window = min(
-            10,
-            len(trend_df)
-        )
-
-        trend_df["Rolling Defect Rate"] = (
-            trend_df["Defective"]
-            .rolling(
-                window=window,
-                min_periods=1
-            )
-            .mean()
-        )
-
-        trend_chart = trend_df[
-            [
-                "Inspection #",
-                "Rolling Defect Rate"
-            ]
-        ].set_index(
-            "Inspection #"
-        )
-
-        st.line_chart(
-            trend_chart
+        else:
+            uploaded_file = st.camera_input("Take a picture")
+
+        threshold = st.slider(
+            "Confidence threshold (%)",
+            min_value=50,
+            max_value=99,
+            value=70,
+            step=1
         )
 
         st.caption(
-            "Rolling defect rate based on the inspections "
-            "performed during the current session."
+            "Predictions below this threshold are flagged as **Uncertain** "
+            "instead of being forced into Good or Defective."
         )
 
-        st.divider()
-
-        total = len(trend_df)
-
-        defective = int(
-            (
-                trend_df["Result"]
-                == "Defective"
-            ).sum()
+        run_inspection = st.button(
+            "Run Inspection",
+            type="primary",
+            width="stretch",
+            disabled=uploaded_file is None
         )
 
-        defect_rate = (
-            defective / total
-        ) * 100
+    with output:
 
-        c1, c2, c3 = st.columns(3)
+        if uploaded_file is None:
 
-        with c1:
-            st.metric(
-                "Total Inspections",
-                total
+            empty(
+                "No photo yet",
+                "Upload a bread photo or use the camera, then press Run Inspection."
             )
 
-        with c2:
-            st.metric(
-                "Defective",
-                defective
-            )
+        else:
 
-        with c3:
-            st.metric(
-                "Defect Rate",
-                f"{defect_rate:.1f}%"
-            )
+            image_rgb = np.array(Image.open(uploaded_file).convert("RGB"))
 
-    else:
+            # style.css puts the result above the photo on phones
+            with st.container(key="view"):
+                photo_side, result_side = st.columns(2, gap="medium")
 
-        st.info(
-            "Run a few inspections to generate the trend."
-        )
+            with photo_side:
+                st.image(image_rgb, caption="Inspection image", width="stretch")
+
+            with result_side:
+
+                if run_inspection:
+
+                    with st.spinner("Running SmartQC inspection..."):
+                        result = predict_with_gradcam(image_rgb)
+
+                    result["uncertain"] = result["confidence"] < threshold / 100.0
+                    result["threshold"] = threshold
+
+                    # Save the result for the other tabs
+                    st.session_state.last_result = {
+                        **result,
+                        "image": image_rgb,
+                        "filename": uploaded_file.name
+                    }
+
+                    add_history(
+                        filename=uploaded_file.name,
+                        label=result["label"],
+                        confidence=result["confidence"],
+                        latency_ms=result["latency_ms"],
+                        uncertain=result["uncertain"]
+                    )
+
+                if st.session_state.last_result is not None:
+                    show_result(st.session_state.last_result)
+                else:
+                    empty("Ready to inspect", "Press Run Inspection to check this photo.")
 
 
 # ============================================================================
-# EXPLAINABILITY TAB
-# ============================================================================
-
-with explainability_tab:
-
-    st.subheader(
-        "Grad-CAM Explainability"
-    )
-
-    st.caption(
-        "Grad-CAM highlights image regions that influenced "
-        "the model's prediction."
-    )
-
-    last = st.session_state.last_result
-
-    if last is not None:
-
-        left, right = st.columns(2)
-
-        with left:
-
-            st.markdown(
-                "### Original Image"
-            )
-
-            st.image(
-                last["image"],
-                width="stretch"
-            )
-
-        with right:
-
-            st.markdown(
-                "### Grad-CAM Heatmap"
-            )
-
-            st.image(
-                last["overlay"],
-                width="stretch"
-            )
-
-        st.divider()
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            st.metric(
-                "Prediction",
-                last["label"]
-            )
-
-        with c2:
-
-            st.metric(
-                "Confidence",
-                f"{last['confidence'] * 100:.1f}%"
-            )
-
-        st.info(
-            "Warmer regions such as red/yellow indicate "
-            "areas that contributed more strongly to the "
-            "model's decision. Grad-CAM is an explanation "
-            "of model attention, not a pixel-level defect mask."
-        )
-
-    else:
-
-        st.info(
-            "Run an inspection first. "
-            "The latest inspection will appear here."
-        )
-
-
-# ============================================================================
-# BATCH INSPECTION TAB
+# BATCH TAB
+# Runs before History and Trend, so both already include the new results.
 # ============================================================================
 
 with batch_tab:
 
-    st.subheader(
-        "Batch Inspection"
-    )
-
-    st.caption(
+    heading(
+        "Batch Inspection",
         "Select a folder. SmartQC will inspect all supported images inside it."
     )
 
-    batch_files = st.file_uploader(
-        "Select inspection folder",
-        type=[
-            "png",
-            "jpg",
-            "jpeg"
-        ],
-        accept_multiple_files="directory",
-        key="batch_uploader",
-        help="Select a folder. SmartQC will inspect all supported images inside it."
-    )
+    setup, output = st.columns([1, 2], gap="large")
 
-    batch_threshold = st.slider(
-        "Batch confidence threshold (%)",
-        min_value=50,
-        max_value=99,
-        value=70,
-        step=1,
-        key="batch_threshold"
-    )
+    with setup, st.container(key="batch_setup"):
 
-    if batch_files:
-
-        st.write(
-            f"**{len(batch_files)} image(s) found in the selected folder.**"
+        batch_files = st.file_uploader(
+            "Select inspection folder",
+            type=["png", "jpg", "jpeg"],
+            accept_multiple_files="directory",
+            key="batch_uploader",
+            help="Select a folder. SmartQC will inspect all supported images inside it."
         )
 
-        if st.button(
+        batch_threshold = st.slider(
+            "Batch confidence threshold (%)",
+            min_value=50,
+            max_value=99,
+            value=70,
+            step=1,
+            key="batch_threshold"
+        )
+
+        if batch_files:
+            st.caption(f"{len(batch_files)} image(s) found in the selected folder.")
+
+        run_batch = st.button(
             "Run Batch Inspection",
-            type="primary"
-        ):
+            type="primary",
+            width="stretch",
+            disabled=not batch_files
+        )
+
+    with output:
+
+        if run_batch:
 
             batch_results = []
-
-            progress = st.progress(
-                0
-            )
-
+            progress = st.progress(0)
             status = st.empty()
 
-            for index, file in enumerate(
-                batch_files
-            ):
+            for index, file in enumerate(batch_files):
 
-                status.write(
-                    f"Inspecting "
-                    f"{index + 1}/{len(batch_files)}: "
-                    f"{file.name}"
-                )
+                status.write(f"Inspecting {index + 1}/{len(batch_files)}: {file.name}")
 
                 try:
 
-                    image = Image.open(
-                        file
-                    ).convert("RGB")
+                    image_rgb = np.array(Image.open(file).convert("RGB"))
 
-                    image_rgb = np.array(
-                        image
-                    )
+                    label, confidence, latency_ms, per_class = predict_image(image_rgb)
 
-                    (
-                        label,
-                        confidence,
-                        latency_ms,
-                        per_class
-                    ) = predict_image(
-                        image_rgb
-                    )
-
-                    uncertain = (
-                        confidence <
-                        batch_threshold / 100.0
-                    )
-
-                    if uncertain:
-                        result_label = "Uncertain"
-                    else:
-                        result_label = label
-
-                    row = {
-                        "File": file.name,
-                        "Result": result_label,
-                        "Confidence (%)": round(
-                            confidence * 100,
-                            1
-                        ),
-                        "Latency (ms)": round(
-                            latency_ms,
-                            2
-                        ),
-                        "Backend": "CPU"
-                    }
+                    uncertain = confidence < batch_threshold / 100.0
 
                     batch_results.append(
-                        row
+                        {
+                            "File": file.name,
+                            "Result": "Uncertain" if uncertain else label,
+                            "Confidence (%)": round(confidence * 100, 1),
+                            "Latency (ms)": round(latency_ms, 2),
+                            "Backend": "CPU"
+                        }
                     )
 
-                    # Add to current history
                     add_history(
                         filename=file.name,
                         label=label,
@@ -1175,7 +764,7 @@ with batch_tab:
                         uncertain=uncertain
                     )
 
-                except Exception as e:
+                except Exception:
 
                     batch_results.append(
                         {
@@ -1187,145 +776,208 @@ with batch_tab:
                         }
                     )
 
-                progress.progress(
-                    (index + 1) /
-                    len(batch_files)
-                )
+                progress.progress((index + 1) / len(batch_files))
 
             status.empty()
+            progress.empty()
 
-            batch_df = pd.DataFrame(
-                batch_results
-            )
+            st.session_state.batch_results = pd.DataFrame(batch_results)
 
-            st.session_state.batch_results = (
-                batch_df
-            )
+            st.success(f"Completed inspection of {len(batch_results)} image(s).")
 
-            st.success(
-                f"Completed inspection of "
-                f"{len(batch_results)} image(s)."
-            )
+        batch_df = st.session_state.get("batch_results")
 
-    # ------------------------------------------------------------------------
-    # Display batch results
-    # ------------------------------------------------------------------------
+        if batch_df is not None and not batch_df.empty:
 
-    if (
-        "batch_results"
-        in st.session_state
-        and not st.session_state.batch_results.empty
-    ):
+            counts = batch_df["Result"].value_counts()
+            valid = [int(counts.get(k, 0)) for k in ("Good", "Defective", "Uncertain")]
 
-        batch_df = st.session_state.batch_results
-
-        st.divider()
-
-        st.markdown(
-            "### Batch Results"
-        )
-
-        st.dataframe(
-            batch_df,
-            use_container_width=True,
-            hide_index=True
-        )
-
-        # Summary
-        valid_results = batch_df[
-            batch_df["Result"].isin(
+            numbers(
                 [
-                    "Good",
-                    "Defective",
-                    "Uncertain"
+                    ("Total", sum(valid)),
+                    ("Good", valid[0]),
+                    ("Defective", valid[1]),
+                    ("Uncertain", valid[2])
                 ]
             )
-        ]
 
-        total = len(
-            valid_results
-        )
+            st.dataframe(batch_df, width="stretch", hide_index=True)
 
-        good = int(
-            (
-                valid_results["Result"]
-                == "Good"
-            ).sum()
-        )
-
-        defective = int(
-            (
-                valid_results["Result"]
-                == "Defective"
-            ).sum()
-        )
-
-        uncertain = int(
-            (
-                valid_results["Result"]
-                == "Uncertain"
-            ).sum()
-        )
-
-        c1, c2, c3, c4 = st.columns(4)
-
-        with c1:
-            st.metric(
-                "Total",
-                total
+            st.download_button(
+                "Export Batch Results to CSV",
+                data=batch_df.to_csv(index=False),
+                file_name="smartqc_batch_results.csv",
+                mime="text/csv"
             )
 
-        with c2:
-            st.metric(
-                "Good",
-                good
-            )
+        elif batch_files:
 
-        with c3:
-            st.metric(
-                "Defective",
-                defective
-            )
+            empty("Ready to inspect", "Press Run Batch Inspection to check every image.")
 
-        with c4:
-            st.metric(
-                "Uncertain",
-                uncertain
-            )
+        else:
 
-        csv_batch = batch_df.to_csv(
-            index=False
+            empty("No folder yet", "Select a folder to start a batch inspection.")
+
+
+# ============================================================================
+# HISTORY TAB
+# ============================================================================
+
+with history_tab:
+
+    heading(
+        "Inspection History",
+        "History shown here is for the current browser session."
+    )
+
+    summary = calculate_summary()
+
+    if summary["total"] > 0:
+
+        df_history = history_dataframe()
+
+        numbers(
+            [
+                ("Total", summary["total"]),
+                ("Good", summary["good"]),
+                ("Defective", summary["defective"]),
+                ("Uncertain", summary["uncertain"])
+            ]
         )
 
-        st.download_button(
-            "Export Batch Results to CSV",
-            data=csv_batch,
-            file_name="smartqc_batch_results.csv",
-            mime="text/csv"
+        st.dataframe(df_history, width="stretch", hide_index=True)
+
+        with st.container(horizontal=True):
+
+            st.download_button(
+                "Export History CSV",
+                data=df_history.to_csv(index=False),
+                file_name="smartqc_history.csv",
+                mime="text/csv"
+            )
+
+            if st.button("Clear Current Session History"):
+                st.session_state.history = []
+                st.rerun()
+
+    else:
+
+        empty("No inspections yet", "Every photo you inspect is listed here.")
+
+
+# ============================================================================
+# TREND TAB
+# ============================================================================
+
+with trend_tab:
+
+    heading(
+        "Defect Rate Trend",
+        "Rolling defect rate over the last 10 inspections in this session."
+    )
+
+    df_history = history_dataframe()
+
+    if not df_history.empty:
+
+        total = len(df_history)
+        is_defective = df_history["Result"].eq("Defective").astype(int)
+        defective = int(is_defective.sum())
+
+        numbers(
+            [
+                ("Total Inspections", total),
+                ("Defective", defective),
+                ("Defect Rate", f"{defective / total * 100:.1f}%")
+            ]
+        )
+
+        trend_df = pd.DataFrame(
+            {
+                "Inspection": range(1, total + 1),
+                "Defect rate": is_defective.rolling(
+                    window=min(10, total),
+                    min_periods=1
+                ).mean()
+            }
+        )
+
+        st.altair_chart(
+            alt.Chart(trend_df)
+            .mark_line(color="#111111", strokeWidth=2, point={"color": "#111111", "size": 45})
+            .encode(
+                x=alt.X(
+                    "Inspection:Q",
+                    title="Inspection number",
+                    scale=alt.Scale(domain=[1, max(total, 2)], nice=False),
+                    axis=alt.Axis(format="d", tickMinStep=1, grid=False)
+                ),
+                y=alt.Y(
+                    "Defect rate:Q",
+                    title="Defect rate",
+                    scale=alt.Scale(domain=[0, 1]),
+                    axis=alt.Axis(format="%", tickCount=5)
+                ),
+                tooltip=["Inspection", alt.Tooltip("Defect rate:Q", format=".0%")]
+            )
+            .properties(height=320),
+            width="stretch"
         )
 
     else:
 
-        if not batch_files:
+        empty("No trend yet", "Run a few inspections to generate the trend.")
 
-            st.info(
-                "Select a folder above to start a batch inspection."
-            )
+
+# ============================================================================
+# EXPLAINABILITY TAB
+# ============================================================================
+
+with explainability_tab:
+
+    heading(
+        "Grad-CAM Explainability",
+        "Grad-CAM highlights image regions that influenced the model's prediction."
+    )
+
+    last = st.session_state.last_result
+
+    if last is not None:
+
+        numbers(
+            [
+                ("Prediction", last["label"]),
+                ("Confidence", f"{last['confidence'] * 100:.1f}%")
+            ]
+        )
+
+        left, right = st.columns(2, gap="medium")
+
+        with left:
+            st.markdown("### Original Image")
+            st.image(last["image"], width="stretch")
+
+        with right:
+            st.markdown("### Grad-CAM Heatmap")
+            st.image(last["overlay"], width="stretch")
+
+        show(
+            '<p class="lede">Warmer regions such as red and yellow contributed more '
+            "strongly to the model's decision. Grad-CAM explains what the model "
+            "looked at. It is not a pixel-level defect mask.</p>"
+        )
+
+    else:
+
+        empty("Nothing to explain yet", "Run an inspection first. The latest one appears here.")
 
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
-st.divider()
-
-st.markdown(
-    f"""
-    <div class="footer">
-    <b>SmartQC</b> · Built by Samay Thakur ·
-    <a href="{GITHUB_URL}" target="_blank">GitHub</a> ·
-    Public web demo uses CPU inference · Snapdragon NPU deployment belongs to the original desktop application.
-    </div>
-    """,
-    unsafe_allow_html=True
+show(
+    '<div class="foot">Built by Samay Thakur. This public web demo runs on a CPU. '
+    "The Snapdragon NPU path belongs to the original Windows app. "
+    f'<a href="{GITHUB_URL}" target="_blank" rel="noopener">See the code on GitHub</a></div>'
 )

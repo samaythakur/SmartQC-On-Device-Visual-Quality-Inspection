@@ -34,6 +34,10 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 
 *This photo is also in the training dataset, so it shows how the demo works, not how accurate it is. Photo: [Slice of bread with mould (1)](https://commons.wikimedia.org/wiki/File:Slice_of_bread_with_mould_%281%29.jpg) by Vincent van Zeijst, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 
+[<img src="Images/web_demo.jpg" alt="The web demo marking a moldy slice as defective, with confidence and probabilities" width="700">](https://smartqc-on-device-visual-quality-inspection.streamlit.app/)
+
+*The web demo after an inspection.*
+
 ## Results
 
 | Metric | Value |

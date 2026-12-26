@@ -69,7 +69,7 @@ I would collect new photos from a real kitchen, because 98 photos is a small tes
 
 ### 9. What I learned
 
-Repeated data should be checked for before a score is trusted.
+Always check for repeated photos before trusting a score.
 
 ## In one picture
 

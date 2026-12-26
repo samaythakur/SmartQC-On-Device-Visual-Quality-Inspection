@@ -28,44 +28,51 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 **1. The problem**
 
-- Small food makers check products by eye.
-- People get tired and miss things.
-- Inspection machines cost too much, and cloud AI needs photos sent off-site.
+- Small food makers check bread by eye. People get tired, so some bad pieces pass.
+- Inspection machines cost too much. Cloud AI needs internet, costs money per scan and sends photos off-site.
 
-**2. My idea**
+**2. The basic idea**
 
-- Do the whole check on a normal laptop, with no internet.
-- Show the reason for each decision.
-- Say “not sure” instead of guessing.
+- A person finds mold by looking at color and texture. A photo holds the same information as numbers.
+- So if a program sees enough labeled photos, it can learn which patterns mean mold.
 
-**3. How I built it**
+**3. What I chose, and why**
 
-- Data: 649 labeled photos, 297 fresh and 352 moldy.
-- Model: MobileNetV2, already trained on everyday pictures, then trained further on bread.
-- App: a Windows app in Python for webcam, one photo or a whole folder.
-- Below 70% confidence, a person decides.
+- A laptop, not the cloud: it works without internet, and photos stay private.
+- MobileNetV2, a small model: it already knows shapes and textures, so 649 photos were enough to start with.
+- A “not sure” answer: passing moldy bread is worse than checking good bread twice.
 
-**4. A problem I found**
+**4. How it works**
 
-- Some photos were in the dataset more than once.
-- 31 test photos had a copy in the training set, so I removed them and tested again.
+- The app takes a photo and resizes it to 224 × 224, the size the model expects.
+- The model gives good or defective, with a confidence.
+- Below 70%, a person decides. 70% is a starting point, and the user can change it.
+- A heatmap shows which part of the photo led to the decision.
 
-**5. The result**
+**5. How I tested it**
 
-- 97 of 98 photos right.
-- No fresh slice rejected.
-- One moldy slice called good.
+- I trained on 80% of the photos and tested on the other 20%, because a model must be tested on photos it has not seen.
+- Then I found repeated photos: 31 test photos had a copy in training. I removed them and tested again.
 
-**6. What is missing**
+**6. The result**
 
-- It knows only bread, and the test was small.
-- It is compiled for Snapdragon laptops but has not run on one.
-- Next: test on new photos from a real kitchen.
+- 97 of 98 photos right. No fresh slice was rejected, and one moldy slice was called good.
+- About 4.5 milliseconds per photo on a laptop.
 
-**7. What I learned**
+**7. Where it can fail**
+
+- Something that is not bread: it still says good or defective, because it knows only those two.
+- Different lighting or kitchens: I have not tested this.
+- Snapdragon laptops: the model is compiled for them but has not run on one.
+
+**8. What I would do next**
+
+- Collect new photos from a real kitchen, because 98 is a small test.
+- Then try it with a few food makers.
+
+**9. What I learned**
 
 - Check for repeated data before trusting a score.
-- “Not sure” is better than a wrong answer.
 
 ## In one picture
 
@@ -78,78 +85,6 @@ flowchart TD
     S4["<b>Show and log</b><br/>Result, heatmap and saved history"]
     S0 --> S1 --> S2 --> S3 --> S4
 ```
-
-## Questions and answers
-
-Click a line to open it.
-
-<details>
-<summary><b>What questions</b></summary>
-
-**What does SmartQC do?**<br>
-It looks at a photo of bread and says good, defective or uncertain. It also shows which part of the photo it looked at.
-
-**What data did you use?**<br>
-649 labeled photos: 297 fresh and 352 moldy. 520 were for training and 129 for validation.
-
-**What mistake did it make?**<br>
-One moldy slice was called good. That is the costly kind of mistake, because bad food would pass.
-
-**What was your own part?**<br>
-All of it: the problem, the data split, the training, the app and the report.
-
-</details>
-
-<details>
-<summary><b>Why questions</b></summary>
-
-**Why MobileNetV2?**<br>
-It is small and fast, so it runs on a laptop CPU. It also needs less training data, because it already knows everyday pictures.
-
-**Why not use cloud AI?**<br>
-Photos would leave the site, each scan would cost money, and it would stop without internet.
-
-**Why is the limit 70%?**<br>
-It is a starting point, not a proven best value. The user can move it from 50% to 99%.
-
-**Why does the report say 97.4% on real-world photos?**<br>
-That run used photos from my own dataset, so it isn’t a fair test. The result I stand by is 97 of 98.
-
-</details>
-
-<details>
-<summary><b>How questions</b></summary>
-
-**How does it work, step by step?**<br>
-Take a photo, resize it to 224 × 224, run the model, check the confidence, then show and save the result.
-
-**How do you know it didn’t memorize the photos?**<br>
-I removed test photos that had a copy in training and measured again: 97 of 98. A fully separate test set is still needed.
-
-**How fast is it?**<br>
-About 4.5 milliseconds per photo on a laptop CPU.
-
-**How does the heatmap work?**<br>
-It uses Grad-CAM, which marks the parts of the photo that influenced the decision most.
-
-</details>
-
-<details>
-<summary><b>What if questions</b></summary>
-
-**What if the photo is not bread?**<br>
-It would still try to choose good or defective, because it knows only those two. I would add a check for “not bread”.
-
-**What if the light is bad?**<br>
-It may be wrong or unsure. I haven’t tested it in different lighting, so that comes next.
-
-**What if a company wants it for another product?**<br>
-I would collect labeled photos of that product and train again. The app stays mostly the same.
-
-**What if you had more time?**<br>
-I would build a new test set from a real kitchen, run it on Snapdragon hardware, and try it with a few food makers.
-
-</details>
 
 ## More details
 
@@ -166,18 +101,6 @@ Click a line to open it.
 | **Heatmap (Grad-CAM)** | Shows which part of the photo influenced the decision |
 | **History** | Saves the time, label, confidence and speed of each check on the laptop |
 | **Defect-rate trend** | Charts how the share of defective items changes over time |
-
-</details>
-
-<details>
-<summary><b>Decisions and trade-offs</b></summary>
-
-| Decision | Why |
-|---|---|
-| **MobileNetV2 instead of a larger model** | Small and fast enough for a laptop, and it needs less training data |
-| **An uncertain result instead of a forced answer** | A wrong “good” is the costly mistake, so doubtful photos go to a person |
-| **A heatmap for each result** | An operator can see what the model looked at before trusting it |
-| **Everything stored locally** | No cost per scan, and photos never leave the site |
 
 </details>
 

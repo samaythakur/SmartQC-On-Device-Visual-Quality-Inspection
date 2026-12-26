@@ -26,29 +26,46 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 ## The project, start to end
 
-**1. The problem**<br>
-Small food makers check their products by eye. People get tired and miss things. Inspection machines cost too much, and cloud AI needs their photos sent off-site.
+**1. The problem**
 
-**2. My idea**<br>
-An app that does the whole check on the laptop, explains each decision, and says “not sure” instead of guessing.
+- Small food makers check products by eye.
+- People get tired and miss things.
+- Inspection machines cost too much, and cloud AI needs photos sent off-site.
 
-**3. Training the model**<br>
-I used 649 labeled photos, 297 fresh and 352 moldy. I took MobileNetV2, a small model that already knows everyday pictures, and trained it further on bread. I chose it because it is light enough for a laptop.
+**2. My idea**
 
-**4. Building the app**<br>
-I built the Windows app in Python. It checks a webcam frame, one photo or a whole folder. A heatmap shows where the model looked. Any result below 70% confidence goes to a person.
+- Do the whole check on a normal laptop, with no internet.
+- Show the reason for each decision.
+- Say “not sure” instead of guessing.
 
-**5. A problem I found**<br>
-Some photos were in the dataset more than once, so part of my test was too easy. I took out the 31 test photos that had a copy in the training set and measured again.
+**3. How I built it**
 
-**6. The result**<br>
-97 of the remaining 98 were right. No fresh slice was rejected, and one moldy slice was called good.
+- Data: 649 labeled photos, 297 fresh and 352 moldy.
+- Model: MobileNetV2, already trained on everyday pictures, then trained further on bread.
+- App: a Windows app in Python for webcam, one photo or a whole folder.
+- Below 70% confidence, a person decides.
 
-**7. What is missing**<br>
-It knows only bread, and the test was small. The model is compiled for Snapdragon laptops but has not run on one. Next, I would test it on new photos from a real kitchen.
+**4. A problem I found**
 
-**8. What I learned**<br>
-Check for repeated data before trusting a score. And a model that can say “not sure” is more useful than one that always answers.
+- Some photos were in the dataset more than once.
+- 31 test photos had a copy in the training set, so I removed them and tested again.
+
+**5. The result**
+
+- 97 of 98 photos right.
+- No fresh slice rejected.
+- One moldy slice called good.
+
+**6. What is missing**
+
+- It knows only bread, and the test was small.
+- It is compiled for Snapdragon laptops but has not run on one.
+- Next: test on new photos from a real kitchen.
+
+**7. What I learned**
+
+- Check for repeated data before trusting a score.
+- “Not sure” is better than a wrong answer.
 
 ## In one picture
 
@@ -61,6 +78,78 @@ flowchart TD
     S4["<b>Show and log</b><br/>Result, heatmap and saved history"]
     S0 --> S1 --> S2 --> S3 --> S4
 ```
+
+## Questions and answers
+
+Click a line to open it.
+
+<details>
+<summary><b>What questions</b></summary>
+
+**What does SmartQC do?**<br>
+It looks at a photo of bread and says good, defective or uncertain. It also shows which part of the photo it looked at.
+
+**What data did you use?**<br>
+649 labeled photos: 297 fresh and 352 moldy. 520 were for training and 129 for validation.
+
+**What mistake did it make?**<br>
+One moldy slice was called good. That is the costly kind of mistake, because bad food would pass.
+
+**What was your own part?**<br>
+All of it: the problem, the data split, the training, the app and the report.
+
+</details>
+
+<details>
+<summary><b>Why questions</b></summary>
+
+**Why MobileNetV2?**<br>
+It is small and fast, so it runs on a laptop CPU. It also needs less training data, because it already knows everyday pictures.
+
+**Why not use cloud AI?**<br>
+Photos would leave the site, each scan would cost money, and it would stop without internet.
+
+**Why is the limit 70%?**<br>
+It is a starting point, not a proven best value. The user can move it from 50% to 99%.
+
+**Why does the report say 97.4% on real-world photos?**<br>
+That run used photos from my own dataset, so it isn’t a fair test. The result I stand by is 97 of 98.
+
+</details>
+
+<details>
+<summary><b>How questions</b></summary>
+
+**How does it work, step by step?**<br>
+Take a photo, resize it to 224 × 224, run the model, check the confidence, then show and save the result.
+
+**How do you know it didn’t memorize the photos?**<br>
+I removed test photos that had a copy in training and measured again: 97 of 98. A fully separate test set is still needed.
+
+**How fast is it?**<br>
+About 4.5 milliseconds per photo on a laptop CPU.
+
+**How does the heatmap work?**<br>
+It uses Grad-CAM, which marks the parts of the photo that influenced the decision most.
+
+</details>
+
+<details>
+<summary><b>What if questions</b></summary>
+
+**What if the photo is not bread?**<br>
+It would still try to choose good or defective, because it knows only those two. I would add a check for “not bread”.
+
+**What if the light is bad?**<br>
+It may be wrong or unsure. I haven’t tested it in different lighting, so that comes next.
+
+**What if a company wants it for another product?**<br>
+I would collect labeled photos of that product and train again. The app stays mostly the same.
+
+**What if you had more time?**<br>
+I would build a new test set from a real kitchen, run it on Snapdragon hardware, and try it with a few food makers.
+
+</details>
 
 ## More details
 
@@ -146,29 +235,6 @@ I checked the project again after submitting the report. This page uses the corr
 | **Epoch** | One full pass through the training photos |
 | **Precision and recall** | Precision: how often a “defective” call is right. Recall: how many moldy slices were found |
 | **Quantization** | Storing a model in smaller numbers so it runs faster. Not done here yet |
-
-</details>
-
-<details>
-<summary><b>Questions you might have</b></summary>
-
-**Why does the report say 97.4% on real-world photos?**<br>
-That batch used photos from my own dataset, so it isn’t a fair test of new photos. The result I stand by is 97 of 98 on photos the model had not trained on.
-
-**How do you know it didn’t just memorize the photos?**<br>
-I removed validation photos that had a copy in the training set and measured again. It got 97 of the remaining 98 right. A fully separate test set is still needed.
-
-**Why is the uncertainty limit 70%?**<br>
-It is a starting point, not a proven best value. The app has a slider from 50% to 99%, so each user can choose how careful it should be.
-
-**Why not use a cloud AI service?**<br>
-Photos would leave the site, each scan would cost money, and it would stop working without internet.
-
-**Did it run on a Snapdragon chip?**<br>
-The model compiled successfully for Snapdragon X Elite in Qualcomm AI Hub. The app itself has only run on a laptop CPU.
-
-**Has a real food producer used it?**<br>
-Not yet. It was built for a challenge, and testing with real users is the next step.
 
 </details>
 

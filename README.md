@@ -200,7 +200,7 @@ streamlit run streamlit_demo\app.py
 <details>
 <summary><b>Train and test the model again</b></summary>
 
-1. Unzip both files in `Dataset-Fresh & Mold Bread Images`. That folder should then hold two folders side by side, `Fresh Bread(Good Bread) Images` and `Mold Bread(Bad Bread) Images`, with the photos inside them.
+1. In `Dataset-Fresh & Mold Bread Images`, right-click each zip file and choose **Extract All**. Keep the folder name that Windows suggests. You should then have two folders side by side, `Fresh Bread(Good Bread) Images` and `Mold Bread(Bad Bread) Images`, with the photos directly inside them.
 2. Run `python train.py`. It saves the weights in `model`.
 3. Run `pip install scikit-learn`, then `python eval_metrics.py` to see the results on the validation photos.
 4. To compile for Snapdragon, get a Qualcomm AI Hub token, then run:

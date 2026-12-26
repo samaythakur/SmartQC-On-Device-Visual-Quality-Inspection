@@ -1,6 +1,6 @@
 # SmartQC: On-Device Visual Quality Inspection
 
-SmartQC is a Windows app that looks at a photo of bread and says good or defective. It runs on a normal laptop with no internet, shows what it looked at, and asks a person when it isn’t sure. On 98 photos it had not trained on, it made one mistake.
+SmartQC is a Windows app that looks at a photo of bread and says good or defective. It runs on a normal laptop with no internet, shows what it looked at, and asks a person when it is not sure. On 98 photos it had not trained on, it made one mistake.
 
 [Web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/) | [Report](SmartQC_Project_Report.pdf) | [Slides](SmartQC_Pitch.pdf) | [Video](https://samaythakur.vercel.app/media/smartqc_video.mp4) | [Project page](https://samaythakur.vercel.app/#smartqc)
 
@@ -28,51 +28,48 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 **1. The problem**
 
-- Small food makers check bread by eye. People get tired, so some bad pieces pass.
-- Inspection machines cost too much. Cloud AI needs internet, costs money per scan and sends photos off-site.
+Small food producers usually inspect bread by eye. People become tired, so some defective pieces pass unnoticed. Industrial inspection machines are too expensive for them, and cloud-based AI requires internet access and sends their photos off-site.
 
 **2. The basic idea**
 
-- A person finds mold by looking at color and texture. A photo holds the same information as numbers.
-- So if a program sees enough labeled photos, it can learn which patterns mean mold.
+A person recognizes mold by its color and texture. A photo contains the same information in the form of numbers. Therefore, a program that studies enough labeled photos can learn which patterns indicate mold.
 
 **3. What I chose, and why**
 
-- A laptop, not the cloud: it works without internet, and photos stay private.
-- MobileNetV2, a small model: it already knows shapes and textures, so 649 photos were enough to start with.
-- A “not sure” answer: passing moldy bread is worse than checking good bread twice.
+I made three main decisions, each for a specific reason.
+
+- **Laptop instead of cloud:** It works without internet, and the photos remain private.
+- **MobileNetV2:** It is a small model that already recognizes shapes and textures, so 649 photos were enough to begin with.
+- **An “uncertain” result:** Passing moldy bread is a worse mistake than checking good bread twice.
 
 **4. How it works**
 
-- The app takes a photo and resizes it to 224 × 224, the size the model expects.
-- The model gives good or defective, with a confidence.
-- Below 70%, a person decides. 70% is a starting point, and the user can change it.
-- A heatmap shows which part of the photo led to the decision.
+The application takes a photo, resizes it to the size the model expects, and classifies it as good or defective with a confidence score. If the confidence is below 70%, the decision is left to a person. A heatmap shows which part of the photo influenced the result.
 
 **5. How I tested it**
 
-- I trained on 80% of the photos and tested on the other 20%, because a model must be tested on photos it has not seen.
-- Then I found repeated photos: 31 test photos had a copy in training. I removed them and tested again.
+I trained the model on 80% of the photos and tested it on the remaining 20%, because a model must be judged on photos it has not seen. I later found that 31 test photos had copies in the training set, so I removed them and tested again.
 
 **6. The result**
 
-- 97 of 98 photos right. No fresh slice was rejected, and one moldy slice was called good.
-- About 4.5 milliseconds per photo on a laptop.
+The model performed well on this small test.
 
-**7. Where it can fail**
+- **97 of 98:** photos were classified correctly.
+- **0 of 40:** fresh slices were wrongly rejected.
+- **1:** moldy slice was incorrectly called good.
+- **4.5 ms:** was the typical time per photo on a laptop.
 
-- Something that is not bread: it still says good or defective, because it knows only those two.
-- Different lighting or kitchens: I have not tested this.
-- Snapdragon laptops: the model is compiled for them but has not run on one.
+**7. What can go wrong**
+
+The model knows only bread, so it would still label any other object as good or defective. I have not tested it under different lighting or in other kitchens. It has been compiled for Snapdragon laptops but has not yet run on one.
 
 **8. What I would do next**
 
-- Collect new photos from a real kitchen, because 98 is a small test.
-- Then try it with a few food makers.
+I would collect new photos from a real kitchen, because 98 photos is a small test. I would then try the application with a few food producers.
 
 **9. What I learned**
 
-- Check for repeated data before trusting a score.
+Repeated data should be checked for before a score is trusted.
 
 ## In one picture
 

@@ -30,9 +30,9 @@ SmartQC is a Windows desktop application that inspects product quality from a we
 2. Open the [web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/). It may take a minute to start.
 3. Upload the photo. It should say **Defective**.
 
-<img src="Images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread with one round patch of mold">
+<img src="Images/sample_moldy_bread.jpg" width="320" alt="Sample photo: a slice of bread with blue, yellow and black mold">
 
-*This photo is not in the training dataset. Photo: [Brot-Schimmel](https://commons.wikimedia.org/wiki/File:Brot-Schimmel.JPG) by Mattes, public domain, resized.*
+*This photo is also in the training dataset, so it shows how the demo works, not how accurate it is. Photo: [Slice of bread with mould (1)](https://commons.wikimedia.org/wiki/File:Slice_of_bread_with_mould_%281%29.jpg) by Vincent van Zeijst, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 
 ## Results
 

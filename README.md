@@ -26,15 +26,15 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 ## The project, start to end
 
-**1. The problem**
+### 1. The problem
 
 Small food producers usually inspect bread by eye. People become tired, so some defective pieces pass unnoticed. Industrial inspection machines are too expensive for them, and cloud-based AI requires internet access and sends their photos off-site.
 
-**2. The basic idea**
+### 2. The basic idea
 
 A person recognizes mold by its color and texture. A photo contains the same information in the form of numbers. Therefore, a program that studies enough labeled photos can learn which patterns indicate mold.
 
-**3. What I chose, and why**
+### 3. What I chose, and why
 
 I made three main decisions, each for a specific reason.
 
@@ -42,39 +42,39 @@ I made three main decisions, each for a specific reason.
 - **MobileNetV2:** It is a small model that already recognizes shapes and textures, so 649 photos were enough to begin with.
 - **An “uncertain” result:** Passing moldy bread is a worse mistake than checking good bread twice.
 
-**4. How it works**
+### 4. How it works
 
 The application takes a photo, resizes it to the size the model expects, and classifies it as good or defective with a confidence score. If the confidence is below 70%, the decision is left to a person. A heatmap shows which part of the photo influenced the result.
 
-**5. How I tested it**
+### 5. How I tested it
 
 I trained the model on 80% of the photos and tested it on the remaining 20%, because a model must be judged on photos it has not seen. I later found that 31 test photos had copies in the training set, so I removed them and tested again.
 
-**6. The result**
+### 6. The result
 
 The model performed well on this small test.
 
-- **97 of 98:** photos were classified correctly.
-- **0 of 40:** fresh slices were wrongly rejected.
-- **1:** moldy slice was incorrectly called good.
-- **4.5 ms:** was the typical time per photo on a laptop.
+- **97 of 98** photos were classified correctly.
+- **0 of 40** fresh slices were wrongly rejected.
+- **1** moldy slice was incorrectly called good.
+- **4.5 ms** was the typical time per photo on a laptop.
 
-**7. What can go wrong**
+### 7. What can go wrong
 
 The model knows only bread, so it would still label any other object as good or defective. I have not tested it under different lighting or in other kitchens. It has been compiled for Snapdragon laptops but has not yet run on one.
 
-**8. What I would do next**
+### 8. What I would do next
 
 I would collect new photos from a real kitchen, because 98 photos is a small test. I would then try the application with a few food producers.
 
-**9. What I learned**
+### 9. What I learned
 
 Repeated data should be checked for before a score is trusted.
 
 ## In one picture
 
 ```mermaid
-flowchart TD
+flowchart LR
     S0["<b>Capture</b><br/>Webcam frame or uploaded photo"]
     S1["<b>Prepare</b><br/>Resize to 224 × 224 and normalize"]
     S2["<b>Classify</b><br/>MobileNetV2 model through ONNX Runtime"]

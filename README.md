@@ -24,7 +24,7 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 *The web demo after checking the sample photo. This photo is also in the training dataset, so it shows how the demo works, not how accurate it is. Photo: [Slice of bread with mould (1)](https://commons.wikimedia.org/wiki/File:Slice_of_bread_with_mould_%281%29.jpg) by Vincent van Zeijst, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 
-## The project, start to end
+## Project walkthrough
 
 ### 1. The problem
 

@@ -6,7 +6,7 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 | Made for | When | Tools |
 |---|---|---|
-| Qualcomm Snapdragon AI Lab Build & Present Challenge | September 2026 | Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite |
+| Qualcomm Snapdragon AI Lab Build & Present Challenge | September – October 2026 | Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite |
 
 ## See it work
 

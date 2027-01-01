@@ -1,6 +1,6 @@
 # SmartQC: On-Device Visual Quality Inspection
 
-SmartQC is a Windows app that looks at a photo of bread and says good or defective. It runs on a normal laptop with no internet, shows what it looked at, and asks a person when it is not sure. On 98 photos it had not trained on, it made one mistake.
+SmartQC is an offline Windows application that uses computer vision to detect mold on bread. It highlights the area behind each decision and sends uncertain cases to a person. On 98 validation photos, it classified 97 correctly.
 
 [Web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/) | [Report](SmartQC_Project_Report.pdf) | [Slides](SmartQC_Pitch.pdf) | [Video](https://samaythakur.vercel.app/media/smartqc_video.mp4) | [Project page](https://samaythakur.vercel.app/#smartqc)
 
@@ -8,13 +8,13 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 |---|---|---|
 | Qualcomm Snapdragon AI Lab Build & Present Challenge | September – October 2026 | Python, PyTorch, ONNX, Qualcomm AI Hub, PyQt5, OpenCV, scikit-learn, SQLite |
 
-## See it work
+## Demonstration
 
 [![SmartQC checking a moldy slice of bread, then showing the heatmap and a batch run](Images/demo.gif)](https://samaythakur.vercel.app/media/smartqc_video.mp4)
 
 *The Windows app, sped up 8 times. [Watch the full video](https://samaythakur.vercel.app/media/smartqc_video.mp4).*
 
-### Try it yourself
+### Try the web demo
 
 1. Open [moldy_bread_slice.jpg](Images/moldy_bread_slice.jpg) and press the download button.
 2. Open the [web demo](https://smartqc-on-device-visual-quality-inspection.streamlit.app/). It may take a minute to start.
@@ -24,69 +24,55 @@ SmartQC is a Windows app that looks at a photo of bread and says good or defecti
 
 *The web demo after checking the sample photo. This photo is also in the training dataset, so it shows how the demo works, not how accurate it is. Photo: [Slice of bread with mould (1)](https://commons.wikimedia.org/wiki/File:Slice_of_bread_with_mould_%281%29.jpg) by Vincent van Zeijst, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.*
 
-## Project walkthrough
+## Introduction
 
-### 1. The problem
+Small food producers usually inspect bread by eye. Over a long shift, people become tired, and some moldy slices pass unnoticed. Industrial inspection machines are too expensive for them, and cloud-based AI needs an internet connection and sends their photos to outside servers.
 
-Small food producers usually inspect bread by eye. People become tired, so some defective pieces pass unnoticed. Industrial inspection machines are too expensive for them, and cloud-based AI requires internet access and sends their photos off-site.
+This project examines whether a standard laptop can perform the inspection on its own. I developed it for the Qualcomm Snapdragon AI Lab Build & Present Challenge.
 
-### 2. The basic idea
+## Approach
 
-A person recognizes mold by its color and texture. A photo contains the same information in the form of numbers. Therefore, a program that studies enough labeled photos can learn which patterns indicate mold.
+Mold changes the color and the texture of bread, and a photo stores both as numbers. A model can therefore learn to separate good slices from defective ones by studying labeled photos.
 
-### 3. What I chose, and why
+The dataset has 649 photos, of which 297 are fresh and 352 are moldy. This is small for training a network from the beginning, so I used transfer learning. I selected [MobileNetV2](https://arxiv.org/abs/1801.04381), which has already learned from general images, and trained it further on the bread photos.
 
-I made three main decisions, each for a specific reason.
+## System design
 
-- **Laptop instead of cloud:** It works without internet, and the photos remain private.
-- **MobileNetV2:** It is a small model that already recognizes shapes and textures, so 649 photos were enough to begin with.
-- **An “uncertain” result:** Passing moldy bread is a worse mistake than checking good bread twice.
+The user takes a webcam frame or uploads a photo. The application resizes it to 224 × 224 pixels, and the model returns a class, a confidence score and the time taken.
 
-### 4. How it works
+If the confidence is below 70%, the photo is marked as uncertain and a person makes the decision. This limit was included because accepting a moldy slice is a more serious error than inspecting a good slice twice. A heatmap, produced with [Grad-CAM](https://arxiv.org/abs/1610.02391), shows the area that influenced the decision most.
 
-The application takes a photo, resizes it to the size the model expects, and classifies it as good or defective with a confidence score. If the confidence is below 70%, the decision is left to a person. A heatmap shows which part of the photo influenced the result.
+## Results
 
-### 5. How I tested it
+The photos were divided into 80% for training and 20% for validation. A later review found that 31 of the 129 validation photos had a copy or a near copy in the training set. I removed them and repeated the evaluation on the remaining 98.
 
-I trained the model on 80% of the photos and tested it on the remaining 20%, because a model must be judged on photos it has not seen. I later found that 31 test photos had copies in the training set, so I removed them and tested again.
-
-### 6. The result
-
-The model performed well on this small test.
-
-- **97 of 98** photos were classified correctly.
-- **0 of 40** fresh slices were wrongly rejected.
-- **1** moldy slice was incorrectly called good.
-- **4.5 ms** was the typical time per photo on a laptop.
-
-### 7. What can go wrong
-
-The model knows only bread, so it would still label any other object as good or defective. I have not tested it under different lighting or in other kitchens. It has been compiled for Snapdragon laptops but has not yet run on one.
-
-### 8. What I would do next
-
-I would collect new photos from a real kitchen, because 98 photos is a small test. I would then try the application with a few food producers.
-
-### 9. What I learned
-
-Always check for repeated photos before trusting a score.
-
-## The steps at a glance
-
-| Step | What happens |
+| Measure | Result on 98 photos |
 |---|---|
-| **1. Capture** | Webcam frame or uploaded photo |
-| **2. Prepare** | Resize to 224 × 224 and normalize |
-| **3. Classify** | MobileNetV2 model through ONNX Runtime |
-| **4. Check confidence** | Below 70% is marked uncertain |
-| **5. Show and log** | Result, heatmap and saved history |
+| **Photos classified correctly** | 97 (99.0%) |
+| **Fresh slices accepted** | 40 of 40 |
+| **Moldy slices** | 54 caught, 3 sent to a person, 1 missed |
+| **Typical time per photo** | 4.5 ms on a laptop CPU |
 
-## More details
+Because 98 photos is a small sample, the 95% confidence interval is about 94% to 99.8%.
 
-Click a line to open it.
+## Limitations and future work
+
+The same validation photos were used to choose the best version of the model, so the result may be slightly better than on completely new photos. The model was trained only on bread and has not been tested under different lighting or in other kitchens. A version for Snapdragon laptops was compiled on Qualcomm AI Hub, but it has not yet been run on one.
+
+Future work will evaluate the model on new photos from a working kitchen, and then with a small group of food producers.
+
+## Conclusion
+
+Mold on bread can be classified accurately on a standard laptop, within a small test. The project also shows that a dataset must be checked for duplicate photos before a reported accuracy can be trusted.
+
+The [project page](https://samaythakur.vercel.app/#smartqc) gives the complete explanation, with pictures and references.
+
+## Technical details
+
+Select a line to open it.
 
 <details>
-<summary><b>What the app can do</b></summary>
+<summary><b>Features</b></summary>
 
 | Feature | What it does |
 |---|---|
@@ -100,7 +86,7 @@ Click a line to open it.
 </details>
 
 <details>
-<summary><b>Results</b></summary>
+<summary><b>All measurements</b></summary>
 
 | Test | Result |
 |---|---|
@@ -109,19 +95,19 @@ Click a line to open it.
 | **Moldy slices in that set, 58 photos** | 54 caught, 3 sent to a person, 1 missed |
 | **Fresh slices in that set, 40 photos** | None wrongly rejected |
 
-Some photos appeared more than once in the dataset, so 31 validation photos had a copy or near copy in the training set. The 98-photo result leaves those out.
+Some photos appeared more than once in the dataset, so 31 validation photos had a copy or near copy in the training set. The result on 98 photos does not include them.
 
-An earlier batch run marked 343 of 352 moldy photos as defective. Most of those photos were also used for training, so I don’t count it as an independent test.
+An earlier batch run marked 343 of 352 moldy photos as defective. Most of those photos were also used for training, so it is not treated as an independent test.
 
 </details>
 
 <details>
-<summary><b>Getting it ready for Snapdragon</b></summary>
+<summary><b>Preparation for Snapdragon</b></summary>
 
 - Exported the model to ONNX as one file, with a fixed photo size of 224 × 224.
 - Sent it to Qualcomm AI Hub to compile for a Snapdragon X Elite laptop. The job finished with the status Results Ready.
-- The app’s menu lists both CPU and NPU, but the NPU option is not connected yet. Every check runs on the CPU.
-- My laptop has no Snapdragon chip, so the NPU version is compiled but not run.
+- The app’s menu lists both CPU and NPU, but the NPU option is not connected yet. Every inspection runs on the CPU.
+- My laptop does not have a Snapdragon chip, so the NPU version has been compiled but not yet run.
 
 </details>
 
@@ -139,24 +125,25 @@ I checked the project again after submitting the report. This page uses the corr
 </details>
 
 <details>
-<summary><b>Terms used</b></summary>
+<summary><b>Terms</b></summary>
 
-| Term | Plain meaning |
+| Term | Definition |
 |---|---|
-| **CNN** | Convolutional neural network: a model that learns patterns in images |
-| **MobileNetV2** | A small CNN designed for phones and laptops |
-| **Transfer learning** | Starting from a model that already knows general images, then teaching it a new task |
-| **ONNX** | Open Neural Network Exchange: a common file format for models |
-| **NPU** | Neural processing unit: a chip part made for running AI models |
-| **Grad-CAM** | A heatmap of the image areas that influenced the decision |
-| **Validation set** | Photos kept aside to check the model during training |
-| **Epoch** | One full pass through the training photos |
-| **Precision and recall** | Precision: how often a “defective” call is right. Recall: how many moldy slices were found |
-| **Quantization** | Storing a model in smaller numbers so it runs faster. Not done here yet |
+| **CNN** | A convolutional neural network is a model that learns patterns in images. |
+| **MobileNetV2** | MobileNetV2 is a small CNN designed for phones and laptops. |
+| **Transfer learning** | Transfer learning starts from a model that already knows general images and teaches it a new task. |
+| **ONNX** | Open Neural Network Exchange is a common file format for models. |
+| **NPU** | A neural processing unit is the part of a chip made for running AI models. |
+| **Grad-CAM** | Grad-CAM is a heatmap of the image areas that influenced the decision. |
+| **Validation set** | The validation set contains the photos kept aside to check the model during training. |
+| **Confidence interval** | A confidence interval is the range in which the true accuracy is likely to be. |
+| **Epoch** | An epoch is one full pass through the training photos. |
+| **Precision and recall** | Precision shows how often a “defective” result is correct. Recall shows how many of the moldy slices were found. |
+| **Quantization** | Quantization stores a model in smaller numbers so that it runs faster. It has not been done in this project yet. |
 
 </details>
 
-## Run it on your computer
+## How to run it
 
 You need Windows and Python 3. Run every command from the main project folder.
 
@@ -211,7 +198,7 @@ python aihub_compile.py
 
 </details>
 
-## What is in this repository
+## Repository contents
 
 | File or folder | What it is |
 |---|---|
